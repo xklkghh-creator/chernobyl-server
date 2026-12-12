@@ -16,22 +16,30 @@ def home():
 
 @app.route('/create')
 def create():
-    room_id = generate_id()
+    # Получаем ID от игрока (если нет - генерируем)
+    room_id = request.args.get('id', '').upper()
+    if not room_id:
+        room_id = generate_id()
+        
     port = request.args.get('port', '7777')
+    password = request.args.get('pass', '')
+    local_ip = request.args.get('ip', request.remote_addr)
+    
+    # Перезаписываем данные комнаты (IP, порт)
     rooms[room_id] = {
-        "ip": request.remote_addr,
+        "ip": local_ip,
         "port": port,
-        "time": time.time()
+        "pass": password
     }
     return room_id
 
 @app.route('/join')
 def join():
     room_id = request.args.get('id', '').upper()
+    password = request.args.get('pass', '')
     if room_id in rooms:
-        if time.time() - rooms[room_id]["time"] > 600:
-            del rooms[room_id]
-            return "NOT_FOUND"
+        if rooms[room_id]["pass"] and rooms[room_id]["pass"] != password:
+            return "WRONG_PASS"
         return rooms[room_id]["ip"] + ":" + rooms[room_id]["port"]
     return "NOT_FOUND"
 
